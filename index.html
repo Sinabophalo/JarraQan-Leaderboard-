@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JarraQan Leaderboard Ultra</title>
+
+<style>
+/* ===== GENERAL ===== */
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:radial-gradient(circle at center,#3b005f,#0b0015);
+    color:white;
+    overflow-x:hidden;
+}
+h1{
+    text-align:center;
+    margin-top:20px;
+    font-size:32px;
+    text-shadow:0 0 12px #d400ff;
+}
+
+.container{
+    width:90%;
+    max-width:600px;
+    margin:20px auto;
+    background:rgba(0,0,0,0.35);
+    padding:20px;
+    border-radius:20px;
+    box-shadow:0 0 25px #aa00ff;
+    backdrop-filter:blur(6px);
+}
+
+button{
+    width:100%;
+    background:#5a00a3;
+    border:none;
+    padding:12px;
+    margin:10px 0;
+    border-radius:12px;
+    font-size:16px;
+    color:white;
+    cursor:pointer;
+    transition:0.2s;
+    box-shadow:0 0 12px #b300ff;
+}
+button:hover{
+    transform:scale(1.03);
+}
+
+/* ===== POPUP PANELS ===== */
+.panel{
+    display:none;
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:90%;
+    max-width:420px;
+    background:#1a0028;
+    padding:20px;
+    border-radius:20px;
+    box-shadow:0 0 25px #ff00d4;
+    animation:popup .25s ease;
+}
+@keyframes popup{
+    from{transform:translate(-50%,-45%); opacity:0;}
+    to{transform:translate(-50%,-50%); opacity:1;}
+}
+
+.closeBtn{
+    position:absolute;
+    right:10px;
+    top:10px;
+    cursor:pointer;
+    font-size:18px;
+    color:white;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    border:none;
+    margin:10px 0;
+    border-radius:12px;
+    background:#2b0044;
+    color:white;
+    outline:none;
+}
+
+/* ===== USER CARD ===== */
+.userCard{
+    background:#25003a;
+    padding:12px;
+    margin:10px 0;
+    border-radius:14px;
+    box-shadow:0 0 12px #a800ff;
+}
+.rank{
+    font-weight:bold;
+    color:#ff8bff;
+    font-size:18px;
+}
+
+/* XP BAR */
+.xpBar{
+    width:100%;
+    background:#3a0055;
+    height:12px;
+    border-radius:10px;
+    margin-top:5px;
+}
+.xpFill{
+    height:100%;
+    background:#ff00e6;
+    border-radius:10px;
+    transition:0.4s;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>JarraQan Leaderboard</h1>
+
+<div class="container">
+    <button onclick="openLogin()">Enter Profile</button>
+    <button onclick="openTasks()">Daily Tasks</button>
+    <button onclick="openAdmin()">Admin Login</button>
+
+    <h2>Leaderboard</h2>
+    <div id="board"></div>
+</div>
+
+
+<!-- ===== LOGIN PANEL ===== -->
+<div id="loginPanel" class="panel">
+<span class="closeBtn" onclick="closeLogin()">✖</span>
+<h3>Enter Your Profile</h3>
+
+<input id="name" placeholder="Name">
+<input id="tg" placeholder="Telegram ID">
+
+<button onclick="saveUser()">Confirm</button>
+</div>
+
+
+<!-- ===== TASK PANEL ===== -->
+<div id="taskPanel" class="panel">
+<span class="closeBtn" onclick="closeTasks()">✖</span>
+<h3>Daily Tasks</h3>
+
+<button onclick="addXP(10)">Activity in Attacks — +10 XP</button>
+<button onclick="addXP(20)">7 Mix Video — +20 XP</button>
+<button onclick="addXP(5)">Terraria Server — +5 XP</button>
+<button onclick="addXP(5)">CS 1.6 Server — +5 XP</button>
+
+</div>
+
+
+<!-- ===== ADMIN PANEL ===== -->
+<div id="adminPanel" class="panel">
+<span class="closeBtn" onclick="closeAdmin()">✖</span>
+<h3>Admin Login</h3>
+
+<input id="adminPass" type="password" placeholder="Password">
+<button onclick="checkAdmin()">Login</button>
+</div>
+
+
+<script>
+
+/* ===== USER DATA ===== */
+let user = JSON.parse(localStorage.getItem("user")) || {
+    name:"",
+    tg:"",
+    xp:0,
+    level:1
+};
+
+
+/* ===== LEVEL RULES ===== */
+function getLevel(xp){
+    if(xp < 100) return 1;
+    if(xp < 250) return 2;
+    if(xp < 450) return 3;
+    if(xp < 700) return 4;
+    if(xp < 1000) return 5;
+
+    return Math.floor(1 + xp / 500);
+}
+
+function xpForLevel(level){
+    if(level == 1) return 100;
+    if(level == 2) return 250;
+    if(level == 3) return 450;
+    if(level == 4) return 700;
+    if(level == 5) return 1000;
+    return 500 * (level - 1);
+}
+
+
+/* ===== RENDER LEADERBOARD ===== */
+function renderBoard(){
+    let lvl = getLevel(user.xp);
+    let next = xpForLevel(lvl);
+    let percent = Math.min(100, (user.xp / next) * 100);
+
+    document.getElementById("board").innerHTML = `
+        <div class="userCard">
+            <div class="rank">${user.name || "Unknown"}</div>
+            Telegram: ${user.tg || "-"}<br>
+            XP: ${user.xp}<br>
+            Level: ${lvl}
+            <div class="xpBar"><div class="xpFill" style="width:${percent}%"></div></div>
+        </div>
+    `;
+}
+renderBoard();
+
+
+/* ===== LOGIN PANEL ===== */
+function openLogin(){document.getElementById("loginPanel").style.display="block";}
+function closeLogin(){document.getElementById("loginPanel").style.display="none";}
+function saveUser(){
+    user.name = document.getElementById("name").value;
+    user.tg   = document.getElementById("tg").value;
+    localStorage.setItem("user", JSON.stringify(user));
+    renderBoard();
+    closeLogin();
+}
+
+
+/* ===== TASK PANEL ===== */
+function openTasks(){document.getElementById("taskPanel").style.display="block";}
+function closeTasks(){document.getElementById("taskPanel").style.display="none";}
+
+function addXP(amount){
+    user.xp += amount;
+    localStorage.setItem("user", JSON.stringify(user));
+    renderBoard();
+}
+
+
+/* ===== ADMIN PANEL ===== */
+function openAdmin(){document.getElementById("adminPanel").style.display="block";}
+function closeAdmin(){document.getElementById("adminPanel").style.display="none";}
+
+function checkAdmin(){
+    let p = document.getElementById("adminPass").value;
+
+    if(p === "TxSetyzz1011"){
+        alert("Admin Panel Unlocked (demo) — In HTML mode no server features available.");
+    } else {
+        alert("Wrong Password");
+    }
+}
+
+</script>
+
+</body>
+</html>
